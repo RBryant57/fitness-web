@@ -1,4 +1,4 @@
 export const environment = {
   production: false,
-  apiBaseUrl: 'http://localhost:9000/FitnessService/api'
+  apiBaseUrl: 'https://localhost:5001/api'
 };
