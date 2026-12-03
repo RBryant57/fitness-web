@@ -150,7 +150,7 @@ export class TrainingRideFormComponent implements OnInit {
       return;
     }
     const start = this.form.get('StartOdometer')!.value ?? 0;
-    this.form.patchValue({ EndOdometer: roundTo(start + this.gpxDistanceMiles, 2) });
+    this.form.patchValue({ EndOdometer: Math.round(start + this.gpxDistanceMiles) });
   }
 
   submit(): void {

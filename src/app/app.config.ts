@@ -4,8 +4,9 @@ import { provideRouter } from '@angular/router';
 
 import { routes } from './app.routes';
 import { pascalCaseInterceptor } from './interceptors/case-transform.interceptor';
+import { credentialsInterceptor } from './interceptors/credentials.interceptor';
 
 export const appConfig: ApplicationConfig = {
-  providers: [provideHttpClient(withInterceptors([pascalCaseInterceptor])),
+  providers: [provideHttpClient(withInterceptors([credentialsInterceptor, pascalCaseInterceptor])),
     provideRouter(routes), provideHttpClient()]
 };
