@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 
 import { formatDurationShort, GpxSummary, parseGpxSummary } from '../../utils/gpx-parser.util';
 
@@ -22,6 +22,12 @@ import { formatDurationShort, GpxSummary, parseGpxSummary } from '../../utils/gp
   `
 })
 export class GpxUploadComponent {
+  /**
+   * True when the parent saves the raw track with the record. Set false when the
+   * file is only read for stats (e.g. stationary rides), so the hint text
+   * doesn't claim a track was attached.
+   */
+  @Input() attachesTrack = true;
   @Output() gpxLoaded = new EventEmitter<string | null>();
   /** Emits parsed ride/run/walk stats from the file, or null if none could be extracted. */
   @Output() summaryLoaded = new EventEmitter<GpxSummary | null>();
@@ -59,7 +65,9 @@ export class GpxUploadComponent {
       }
 
       if (!summary || summary.empty) {
-        this.summaryHint = "Track attached, but couldn't read ride data from it — please fill in the fields manually.";
+        this.summaryHint = this.attachesTrack
+          ? "Track attached, but couldn't read ride data from it — please fill in the fields manually."
+          : "Couldn't read ride data from that file — please fill in the fields manually.";
         this.summaryLoaded.emit(null);
         return;
       }

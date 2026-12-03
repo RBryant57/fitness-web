@@ -15,6 +15,10 @@
 
   <form class="form-card" [formGroup]="form" (ngSubmit)="submit()">
     <div class="form-grid">
+      <div class="field field-full">
+        <app-gpx-upload [attachesTrack]="false" (summaryLoaded)="onGpxSummary($event)"></app-gpx-upload>
+      </div>
+
       <div class="field">
         <label for="exerciseDate">Date</label>
         <input id="exerciseDate" type="date" formControlName="ExerciseDate"

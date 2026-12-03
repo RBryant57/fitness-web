@@ -85,6 +85,14 @@ function textOf(parent: Element, localName: string): string | null {
   return text ? text : null;
 }
 
+function hasCoords(p: TrackPoint): boolean {
+  return Number.isFinite(p.lat) && Number.isFinite(p.lon);
+}
+
+function hasValidTime(p: TrackPoint): boolean {
+  return p.time !== null && !Number.isNaN(p.time.getTime());
+}
+
 function haversineMeters(a: TrackPoint, b: TrackPoint): number {
   const toRad = (deg: number) => (deg * Math.PI) / 180;
   const dLat = toRad(b.lat - a.lat);
@@ -124,13 +132,17 @@ export function parseGpxSummary(gpxText: string): GpxSummary {
         atemp: atempText !== null ? parseFloat(atempText) : null
       };
     })
-    .filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lon));
+    // Keep points that have coordinates OR a timestamp. Indoor-trainer files
+    // have no GPS position, but still carry time, heart rate and cadence.
+    .filter(p => hasCoords(p) || hasValidTime(p));
 
   if (points.length === 0) {
     return EMPTY_SUMMARY;
   }
 
-  const timedPoints = points.filter(p => p.time && !Number.isNaN(p.time.getTime()));
+  const timedPoints = points.filter(hasValidTime);
+  // Distance, speed and moving time need at least two positioned points.
+  const hasGeo = points.filter(hasCoords).length > 1;
   const startTime = timedPoints.length ? timedPoints[0].time : null;
   const endTime = timedPoints.length ? timedPoints[timedPoints.length - 1].time : null;
   const elapsedSeconds = startTime && endTime ? (endTime.getTime() - startTime.getTime()) / 1000 : null;
@@ -143,14 +155,16 @@ export function parseGpxSummary(gpxText: string): GpxSummary {
   for (let i = 1; i < points.length; i++) {
     const prev = points[i - 1];
     const curr = points[i];
-    const segMeters = haversineMeters(prev, curr);
-    distanceMeters += segMeters;
+    const segMeters = hasCoords(prev) && hasCoords(curr) ? haversineMeters(prev, curr) : null;
+    if (segMeters !== null) {
+      distanceMeters += segMeters;
+    }
 
     if (prev.ele !== null && curr.ele !== null && curr.ele > prev.ele) {
       elevationGainMeters += curr.ele - prev.ele;
     }
 
-    if (prev.time && curr.time) {
+    if (segMeters !== null && prev.time && curr.time) {
       const dtSeconds = (curr.time.getTime() - prev.time.getTime()) / 1000;
       if (dtSeconds > 0) {
         const speedMps = segMeters / dtSeconds;
@@ -171,10 +185,10 @@ export function parseGpxSummary(gpxText: string): GpxSummary {
     startTime,
     endTime,
     elapsedSeconds,
-    movingSeconds: timedPoints.length > 1 ? movingSeconds : null,
-    distanceMiles: distanceMeters * METERS_TO_MILES,
+    movingSeconds: hasGeo && timedPoints.length > 1 ? movingSeconds : null,
+    distanceMiles: hasGeo ? distanceMeters * METERS_TO_MILES : null,
     elevationGainFeet: elevationGainMeters * METERS_TO_FEET,
-    maxSpeedMph: timedPoints.length > 1 ? maxSpeedMps * MPS_TO_MPH : null,
+    maxSpeedMph: hasGeo && timedPoints.length > 1 ? maxSpeedMps * MPS_TO_MPH : null,
     averageHr: mean(hrValues),
     maxHr: hrValues.length ? Math.max(...hrValues) : null,
     averageCadence: mean(cadValues),

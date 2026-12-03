@@ -8,12 +8,14 @@ import { RidesService } from '../../../core/services/rides.service';
 import { BikesService } from '../../../core/services/bikes.service';
 import { Bike } from '../../../core/models/equipment.model';
 import { RouteDividerComponent } from '../../../shared/components/route-divider/route-divider.component';
-import { nowDatetimeLocal } from '../../../shared/utils/format.util';
+import { GpxUploadComponent } from '../../../shared/components/gpx-upload/gpx-upload.component';
+import { nowDatetimeLocal, roundTo, toDateInput, toDatetimeLocal } from '../../../shared/utils/format.util';
+import { GpxSummary } from '../../../shared/utils/gpx-parser.util';
 
 @Component({
   selector: 'app-stationary-ride-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, RouteDividerComponent],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, RouteDividerComponent, GpxUploadComponent],
   templateUrl: './stationary-ride-form.component.html'
 })
 export class StationaryRideFormComponent implements OnInit {
@@ -64,6 +66,34 @@ export class StationaryRideFormComponent implements OnInit {
           this.form.patchValue({ StartOdometer: max });
         }
       });
+  }
+
+  /**
+   * Pre-fills times, heart rate and cadence from a parsed GPX file. The raw
+   * track is intentionally not kept or sent — stationary rides have no route.
+   */
+  onGpxSummary(summary: GpxSummary | null): void {
+    if (!summary) {
+      return;
+    }
+    if (summary.startTime) {
+      this.form.patchValue({
+        ExerciseDate: toDateInput(summary.startTime.toISOString()),
+        StartTime: toDatetimeLocal(summary.startTime.toISOString())
+      });
+    }
+    if (summary.endTime) {
+      this.form.patchValue({ EndTime: toDatetimeLocal(summary.endTime.toISOString()) });
+    }
+    if (summary.averageHr !== null) {
+      this.form.patchValue({ AverageHr: roundTo(summary.averageHr) });
+    }
+    if (summary.maxHr !== null) {
+      this.form.patchValue({ MaxHr: roundTo(summary.maxHr) });
+    }
+    if (summary.averageCadence !== null) {
+      this.form.patchValue({ AverageCadence: roundTo(summary.averageCadence) });
+    }
   }
 
   submit(): void {
